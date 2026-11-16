@@ -50,7 +50,9 @@ const initPlayer = () => {
     if (hlsInstance) hlsInstance.destroy();
 
     hlsInstance = new Hls({
-      maxMaxBufferLength: 10,
+      capLevelToPlayerSize: false,
+      maxBufferLength: 30,
+      maxMaxBufferLength: 60,
     });
     hlsInstance.loadSource(streamUrl);
     hlsInstance.attachMedia(video);
