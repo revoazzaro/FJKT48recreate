@@ -196,7 +196,7 @@ const goBack = () => {
             </a>
             <a
               v-if="member.data.tiktok_account"
-              :href="`https://tiktok.com/${member.data.tiktok_account}`"
+              :href="`https://tiktok.com/@${member.data.tiktok_account}`"
               target="_blank"
               class="bg-gray-900 py-1 mx-auto w-full flex text-center justify-center rounded-full"
             >
