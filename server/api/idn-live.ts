@@ -1,51 +1,71 @@
 export default defineEventHandler(async (event) => {
+  const PAGE_SIZE = 12;
+  const MAX_PAGES = 10;
+  const data: any[] = [];
+  const seenSlugs = new Set<string>();
+
+  const query = `
+    query GetLivestream($category: String, $page: Int){
+      getLivestreams(category: $category, page: $page){
+        slug
+        title
+        image_url
+        view_count
+        playback_url
+        room_identifier
+        status
+        scheduled_at
+        live_at
+        live_type
+        category {
+          name
+          slug
+        }
+        creator{
+          name
+          username
+          uuid
+          avatar
+        }
+      }
+    }
+  `;
+
   try {
-    const response: any = await $fetch("https://api.idn.app/graphql", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/110.0.0.0 Safari/537.36",
-      },
-      body: {
-        operationName: "GetLivestream",
-        query: `
-          query GetLivestream($category: String, $page: Int){
-            getLivestreams(category: $category, page: $page){
-              slug
-              title
-              image_url
-              view_count
-              playback_url
-              room_identifier
-              status
-              scheduled_at
-              live_at
-              live_type
-              category {
-                name
-                slug
-              }
-              creator{
-                name
-                username
-                uuid
-                avatar
-              }
-            }
-          }
-        `,
-        variables: {
-          page: 1,
-          category: "idol",
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const response: any = await $fetch("https://api.idn.app/graphql", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/110.0.0.0 Safari/537.36",
         },
-      },
-    });
+        body: {
+          operationName: "GetLivestream",
+          query,
+          variables: {
+            page,
+            category: "idol",
+          },
+        },
+      });
 
-    const data = response?.data?.getLivestreams;
+      const pageData = response?.data?.getLivestreams;
 
-    if (!data || data.length === null) {
-      return { status: true, live_count: 0, data: [] };
+      if (!Array.isArray(pageData) || pageData.length === 0) {
+        break;
+      }
+
+      for (const item of pageData) {
+        if (item.slug && !seenSlugs.has(item.slug)) {
+          seenSlugs.add(item.slug);
+          data.push(item);
+        }
+      }
+
+      if (pageData.length < PAGE_SIZE) {
+        break;
+      }
     }
 
     const jkt48Lives = data
