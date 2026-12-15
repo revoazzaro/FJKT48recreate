@@ -14,12 +14,12 @@ export default defineNuxtConfig({
     experimental: {
       websocket: true,
     },
-    cloudflare: {
-      nodeCompat: true,
-    },
-    alias: {
-      kerberos: fileURLToPath(new URL("./server/utils/noop.ts", import.meta.url)),
-    },
+    // cloudflare: {
+    //   nodeCompat: true,
+    // },
+    // alias: {
+    //   kerberos: fileURLToPath(new URL("./server/utils/noop.ts", import.meta.url)),
+    // },
     storage: {
       kv: {
         driver: "cloudflare-kv-binding",

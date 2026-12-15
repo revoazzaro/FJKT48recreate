@@ -1,7 +1,4 @@
-import * as webpushPkg from 'web-push'
-import type { PushSubscription } from 'web-push'
-
-const webpush = (webpushPkg as any).default || webpushPkg
+import { sendWebPush, WebPushSubscription } from "~~/server/utils/webpush"
 
 const KV_SUBS_KEY = 'subscriptions:all'
 const BATCH_SIZE = 20
@@ -54,8 +51,6 @@ export default defineEventHandler(async (event) => {
       )
     }
 
-    webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)
-
     const storage = useStorage('kv')
 
     const [idnRes, showroomRes] = await Promise.allSettled([
@@ -104,8 +99,7 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // 4. Baca daftar subscriber dari KV
-    const subscriptions = (await storage.getItem<PushSubscription[]>(KV_SUBS_KEY)) || []
+    const subscriptions = (await storage.getItem<WebPushSubscription[]>(KV_SUBS_KEY)) || []
     if (subscriptions.length === 0) {
       return {
         status: true,
@@ -139,7 +133,11 @@ export default defineEventHandler(async (event) => {
           batch.map(async (sub) => {
             if (expiredEndpoints.has(sub.endpoint)) return
             try {
-              await webpush.sendNotification(sub, payload)
+              await sendWebPush(sub, payload, {
+                subject: vapidSubject,
+                publicKey: vapidPublicKey,
+                privateKey: vapidPrivateKey,
+              })
               sentCount++
             } catch (err: any) {
               if (err.statusCode === 410 || err.statusCode === 404) {
@@ -174,7 +172,6 @@ export default defineEventHandler(async (event) => {
     return {
       status: false,
       error_detail: error?.message || String(error),
-      stack: error?.stack?.split('\n').slice(0, 3),
     }
   }
 })
