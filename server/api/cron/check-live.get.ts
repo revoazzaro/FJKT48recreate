@@ -1,3 +1,4 @@
+import { useRequestFetch } from 'nuxt/app'
 import * as webpushPkg from 'web-push'
 import type { PushSubscription } from 'web-push'
 
@@ -43,23 +44,29 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: 'Unauthorized Cron Request' })
   }
 
-  webpush.setVapidDetails(
-    config.vapidSubject as string,
-    config.public.vapidPublicKey as string,
-    config.vapidPrivateKey as string
-  )
-
-  const storage = useStorage('kv')
-
   try {
+    const vapidSubject = String(config.vapidSubject || '').trim()
+    const vapidPublicKey = String(config.public.vapidPublicKey || '').trim()
+    const vapidPrivateKey = String(config.vapidPrivateKey || '').trim()
+
+    if (!vapidSubject || !vapidPublicKey || !vapidPrivateKey) {
+      throw new Error(
+        `VAPID Keys belum terbaca di Cloudflare Pages (subject: ${Boolean(vapidSubject)}, pub: ${Boolean(vapidPublicKey)}, priv: ${Boolean(vapidPrivateKey)})`
+      )
+    }
+
+    webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)
+
+    const storage = useStorage('kv')
+    const requestFetch = useRequestFetch()
+
     const [idnRes, showroomRes] = await Promise.allSettled([
-      $fetch<{ status: boolean; live_count: number; data: LiveStreamItem[] }>('/api/idn-live'),
-      $fetch<{ status: boolean; live_count: number; data: LiveStreamItem[] }>('/api/showroom-live'),
+      requestFetch<{ status: boolean; live_count: number; data: LiveStreamItem[] }>('/api/idn-live'),
+      requestFetch<{ status: boolean; live_count: number; data: LiveStreamItem[] }>('/api/showroom-live'),
     ])
 
     const idnLives = idnRes.status === 'fulfilled' ? idnRes.value?.data || [] : []
     const showroomLives = showroomRes.status === 'fulfilled' ? showroomRes.value?.data || [] : []
-
     const allActiveLives = [...idnLives, ...showroomLives]
 
     if (allActiveLives.length === 0) {
@@ -99,6 +106,7 @@ export default defineEventHandler(async (event) => {
       }
     }
 
+    // 4. Baca daftar subscriber dari KV
     const subscriptions = (await storage.getItem<PushSubscription[]>(KV_SUBS_KEY)) || []
     if (subscriptions.length === 0) {
       return {
@@ -164,9 +172,11 @@ export default defineEventHandler(async (event) => {
     }
   } catch (error: any) {
     console.error('Check Live Cron Error:', error)
-    throw createError({
-      statusCode: 500,
-      statusMessage: error.message || 'Gagal menjalankan pengecekan live IDN & Showroom',
-    })
+    setResponseStatus(event, 500)
+    return {
+      status: false,
+      error_detail: error?.message || String(error),
+      stack: error?.stack?.split('\n').slice(0, 3),
+    }
   }
 })
