@@ -13,6 +13,12 @@ export default defineNuxtConfig({
     experimental: {
       websocket: true,
     },
+    cloudflare: {
+      nodeCompat: true,
+    },
+    alias: {
+      kerberos: "unenv/runtime/mock/noop",
+    },
     storage: {
       kv: {
         driver: "cloudflare-kv-binding",
@@ -21,8 +27,7 @@ export default defineNuxtConfig({
     },
     devStorage: {
       kv: {
-        driver: "fs",
-        base: "./.data/kv",
+        driver: "memory",
       },
     },
   },
