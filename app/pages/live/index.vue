@@ -1,4 +1,6 @@
 <script setup>
+import LiveNotifButton from "~/components/LiveNotifButton.vue";
+
 const { data: idnLiveData, pending: idnLivePending } =
   await useFetch("/api/idn-live");
 const { data: showroomLiveData, pending: showroomLivePending } =
@@ -31,6 +33,7 @@ const getPlatformBadgeColor = (platform) => {
       >
         Tidak ada member yang sedang live saat ini.
       </div>
+      <LiveNotifButton />
 
       <div
         v-if="showroomLiveData?.data && showroomLiveData.data.length > 0"

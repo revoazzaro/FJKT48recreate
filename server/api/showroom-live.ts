@@ -1,7 +1,5 @@
-// server/api/showroom-live.ts
 export default defineEventHandler(async (event) => {
   try {
-    // 1. Tembak API resmi Showroom untuk list live
     const response: any = await $fetch("https://www.showroom-live.com/api/live/onlives", {
       method: "GET",
       headers: {
@@ -9,7 +7,6 @@ export default defineEventHandler(async (event) => {
       }
     });
 
-    // 2. Satukan semua data live dari tiap genre ke dalam satu array tunggal
     const allLives: any[] = [];
     if (response?.onlives) {
       for (const genre of response.onlives) {
@@ -23,32 +20,27 @@ export default defineEventHandler(async (event) => {
       return { status: true, live_count: 0, data: [] };
     }
 
-    // 💡 SOLUSI UNTUK DATA GANDA: Buat penampung untuk mencatat room_id yang sudah diproses
     const seenRoomIds = new Set<number>();
 
-    // 3. Filter member JKT48 + Saring agar tidak ada ID yang dobel
     const jkt48Lives = allLives
       .filter((room: any) => {
         const roomUrlKey = room.room_url_key?.toLowerCase() || '';
         const mainName = room.main_name?.toLowerCase() || '';
         
-        // Cek apakah ini room JKT48
         const isJKT48 = roomUrlKey.includes('jkt48') || mainName.includes('jkt48');
         
-        // Cek apakah room_id ini sudah pernah dimasukkan sebelumnya
         const isDuplicate = seenRoomIds.has(room.room_id);
 
         if (isJKT48 && !isDuplicate) {
-          seenRoomIds.add(room.room_id); // Tandai room_id ini sebagai 'sudah ada'
-          return true; // Lolos sensor, masukkan ke array hasil
+          seenRoomIds.add(room.room_id);
+          return true;
         }
 
-        return false; // Abaikan jika bukan JKT48 atau jika datanya duplikat
+        return false;
       })
       .map((room: any) => {
         const streamUrl = room.streaming_url_list?.[0]?.url || '';
 
-        // 4. Normalisasi output agar 100% identik dengan API IDN Live milikmu
         return {
           platform: 'showroom',
           user: {
@@ -68,7 +60,7 @@ export default defineEventHandler(async (event) => {
 
     return {
       status: true,
-      live_count: jkt48Lives.length, // Sekarang live_count akan akurat menghitung per kepala/member
+      live_count: jkt48Lives.length,
       data: jkt48Lives
     };
 
