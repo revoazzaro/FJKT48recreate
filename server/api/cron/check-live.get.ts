@@ -1,4 +1,3 @@
-import { useRequestFetch } from 'nuxt/app'
 import * as webpushPkg from 'web-push'
 import type { PushSubscription } from 'web-push'
 
@@ -58,11 +57,10 @@ export default defineEventHandler(async (event) => {
     webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)
 
     const storage = useStorage('kv')
-    const requestFetch = useRequestFetch()
 
     const [idnRes, showroomRes] = await Promise.allSettled([
-      requestFetch<{ status: boolean; live_count: number; data: LiveStreamItem[] }>('/api/idn-live'),
-      requestFetch<{ status: boolean; live_count: number; data: LiveStreamItem[] }>('/api/showroom-live'),
+      event.$fetch<{ status: boolean; live_count: number; data: LiveStreamItem[] }>('/api/idn-live'),
+      event.$fetch<{ status: boolean; live_count: number; data: LiveStreamItem[] }>('/api/showroom-live'),
     ])
 
     const idnLives = idnRes.status === 'fulfilled' ? idnRes.value?.data || [] : []
