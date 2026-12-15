@@ -1,4 +1,5 @@
-// https://nuxt.com/docs/api/configuration/nuxt-config
+import { fileURLToPath } from 'node:url'
+
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
@@ -17,7 +18,7 @@ export default defineNuxtConfig({
       nodeCompat: true,
     },
     alias: {
-      kerberos: "unenv/runtime/mock/noop",
+      kerberos: fileURLToPath(new URL("./server/utils/noop.ts", import.meta.url)),
     },
     storage: {
       kv: {
