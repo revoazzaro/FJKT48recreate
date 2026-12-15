@@ -6,8 +6,8 @@ const { data: showroomLiveData, pending: showroomLivePending } =
 
 const getPlatformBadgeColor = (platform) => {
   return platform === "showroom"
-    ? "bg-[#0052CC] text-white" // Warna khas Showroom (Biru)
-    : "bg-primary text-white"; // Warna khas IDN Live (Merah)
+    ? "bg-[#0052CC] text-white"
+    : "bg-primary text-white";
 };
 </script>
 
