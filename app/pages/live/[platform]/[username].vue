@@ -38,24 +38,66 @@ const currentLive = computed(() => {
   );
 });
 
+const playerError = ref(false);
+
 const initPlayer = () => {
-  if (!videoRef.value || !currentLive.value?.stream_url) return;
+  if (import.meta.server) return;
+  if (!currentLive.value?.stream_url) {
+    playerError.value = true;
+    return;
+  }
+  if (!videoRef.value) return;
 
+  playerError.value = false;
   const video = videoRef.value;
-  const streamUrl = currentLive.value.stream_url;
+  const rawStreamUrl = currentLive.value.stream_url;
+  const streamUrl =
+    currentLive.value.platform === "idn"
+      ? `/api/hls-proxy?url=${encodeURIComponent(rawStreamUrl)}`
+      : rawStreamUrl;
 
-  if (video.canPlayType("application/vnd.apple.mpegurl")) {
-    video.src = streamUrl;
-  } else if (Hls.isSupported()) {
-    if (hlsInstance) hlsInstance.destroy();
+  if (hlsInstance) {
+    hlsInstance.destroy();
+    hlsInstance = null;
+  }
 
+  if (Hls.isSupported()) {
     hlsInstance = new Hls({
       capLevelToPlayerSize: false,
       maxBufferLength: 30,
       maxMaxBufferLength: 60,
     });
+
+    hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+      console.log("[HLS] Manifest berhasil dimuat!");
+      video.play().catch((err) => {
+        console.warn("[VIDEO PLAY] Autoplay diblokir browser:", err.message);
+      });
+    });
+
+    hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+      console.error("[HLS ERROR]", {
+        type: data.type,
+        details: data.details,
+        fatal: data.fatal,
+        statusCode: data.response?.code,
+        url: data.url,
+      });
+
+      if (data.fatal) {
+        playerError.value = true;
+        hlsInstance?.destroy();
+        hlsInstance = null;
+      }
+    });
+
     hlsInstance.loadSource(streamUrl);
     hlsInstance.attachMedia(video);
+  } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+    video.src = streamUrl;
+    video.onerror = () => {
+      playerError.value = true;
+    };
   }
 };
 
@@ -158,9 +200,15 @@ watch(
   { immediate: true },
 );
 
-onMounted(() => {
-  initPlayer();
-});
+watch(
+  [() => currentLive.value?.stream_url, videoRef],
+  ([newUrl, newVideo]) => {
+    if (newUrl && newVideo) {
+      initPlayer();
+    }
+  },
+  { flush: "post" },
+);
 
 onUnmounted(() => {
   if (hlsInstance) {
@@ -258,7 +306,7 @@ const getPlatformBadgeColor = (platform) => {
             class="bg-black aspect-video overflow-hidden shadow-2xl border border-neutral-900 relative group rounded-lg"
           >
             <div
-              v-if="currentLive.platform === 'idn'"
+              v-if="playerError || !currentLive.stream_url"
               class="aspect-video bg-neutral-900 rounded-xl flex flex-col items-center justify-center text-center p-6 border border-neutral-900"
             >
               <p class="text-xl font-bold text-neutral-400">
@@ -281,6 +329,7 @@ const getPlatformBadgeColor = (platform) => {
               ref="videoRef"
               controls
               autoplay
+              muted
               playsinline
               class="h-full w-full object-cover md:object-contain lg:aspect-video"
             ></video>
