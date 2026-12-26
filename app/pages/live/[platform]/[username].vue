@@ -303,7 +303,7 @@ const getPlatformBadgeColor = (platform) => {
 
         <div v-else class="">
           <div
-            class="bg-black aspect-video overflow-hidden shadow-2xl border border-neutral-900 relative group rounded-lg"
+            class="bg-black aspect-auto overflow-hidden shadow-2xl border border-neutral-900 relative group rounded-lg"
           >
             <div
               v-if="playerError || !currentLive.stream_url"
@@ -331,7 +331,7 @@ const getPlatformBadgeColor = (platform) => {
               autoplay
               muted
               playsinline
-              class="h-full w-full object-cover md:object-contain lg:aspect-video"
+              class="h-full w-full object-cover"
             ></video>
           </div>
 
